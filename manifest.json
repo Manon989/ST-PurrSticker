@@ -1,0 +1,11 @@
+{
+  "display_name": "PurrSticker · 猫猫表情铺",
+  "loading_order": 50,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "Manon",
+  "version": "0.5.0",
+  "auto_update": false
+}
