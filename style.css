@@ -41,3 +41,8 @@
 
 /* Native extension button: layout only; colors, borders and typography follow the theme. */
 #ps-settings .inline-drawer-content > .purr-native-open{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;align-self:flex-start!important;width:max-content!important;min-width:max-content!important;max-width:100%!important;height:auto!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;writing-mode:horizontal-tb!important;text-orientation:mixed!important;box-sizing:border-box!important;}
+
+/* Sticker line: isolate the image from surrounding text without changing the host bubble. */
+#chat .mes_text .ps-sticker-line{display:block!important;float:none!important;clear:both!important;width:100%!important;max-width:100%!important;min-width:0!important;flex:0 0 100%!important;box-sizing:border-box!important;margin:6px 0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;text-align:left!important;}
+#chat .mes_text .ps-sticker-line>.ps-chat-sticker{display:block!important;margin:0 auto 0 0!important;float:none!important;height:auto!important;max-width:100%!important;}
+#chat .mes_text .ps-bubble-on>.ps-bubble-body>.ps-sticker-line>.ps-chat-sticker{border-radius:.7em!important;}
