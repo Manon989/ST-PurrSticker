@@ -225,7 +225,7 @@ function rulesDialog(initial,onSave,title='正文标签生效名单'){
  b.append(el('div','ps-muted','支持每行一个标签、逗号分隔，或直接输入 <content> 形式。只识别标签名，不是正则表达式。'),button('清空名单',()=>{controls.white.value='';controls.black.value='';}),button('保存名单',()=>{onSave({white:parseTags(controls.white.value),black:parseTags(controls.black.value)});o.remove();refreshGrid();}),button('取消',()=>o.remove()));o.append(b);mountModal(o);
 }
 function editDialog(item){const o=el('div','ps-overlay ps-edit');const b=el('div','ps-dialog');let name=item.name,tags=item.tags||'',scope=item.scope,enabled=item.enabled!==false;const options=[['public','公共图库']];if(currentScope())options.push([currentScope(),'当前角色 / 群聊']);if(!options.some(x=>x[0]===scope))options.push([scope,'原角色']);b.append(el('h3','','编辑表情'),field('名称',input(name,v=>name=v)),field('标签',input(tags,v=>tags=v)),field('图库',select(options,scope,v=>scope=v)),field('允许 AI 使用',checkbox(enabled,v=>enabled=v)),button('保存',()=>{edit(item,{name:clean(name,100)||item.name,tags:clean(tags),scope,enabled});o.remove();refreshGrid();}),button('取消',()=>o.remove()));o.append(b);mountModal(o);}
-function openPanel(pick=false){if(pick)return openPicker();closePanel();pickerMode=pick;selectedTab='all';panel=el('div','ps-overlay');const box=el('div','ps-panel');const head=el('div','ps-head');head.append(el('div','ps-title',pick?'选择表情':'猫猫表情铺'),button('×',closePanel));const subtitle=el('div','ps-muted','PurrSticker · V0.5.11');const search=el('input','ps-search');search.placeholder='搜索名称、情绪与标签';search.oninput=refreshGrid;const tabs=el('div','ps-tabs');for(const [id,t] of [['all','全部'],['public','公共'],['character','角色专属'],...(!pick?[['archived','已归档']]:[])]){const b=button(t,()=>{selectedTab=id;selection.clear();tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));refreshGrid();});if(id==='all')b.classList.add('active');tabs.append(b);}const controls=el('div','ps-tools');if(!pick){const scopeOptions=[['public','导入到公共图库']];if(currentScope())scopeOptions.push([currentScope(),'导入到当前角色 / 群聊']);let scope='public';const scopeSelect=select(scopeOptions,scope,v=>scope=v);const fi=el('input');fi.type='file';fi.multiple=true;fi.accept='image/png,image/jpeg,image/gif,image/webp';fi.hidden=true;fi.onchange=()=>{const files=[...fi.files];fi.value='';importFiles(files,scope);};const di=el('input');di.type='file';di.accept='.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document';di.multiple=true;di.hidden=true;di.onchange=()=>{const files=[...di.files];di.value='';importDocxFiles(files,scope);};const pi=el('input');pi.type='file';pi.accept='.json,application/json';pi.hidden=true;pi.onchange=()=>{const f=pi.files[0];pi.value='';importPack(f,scope);};controls.append(scopeSelect,button('本地图片 / GIF',()=>fi.click()),button('在线导入',()=>onlineImport(scope)),button('导入 DOCX',()=>di.click()),button('导入合集',()=>pi.click()),button('导出合集',exportPack),button('识图所选',()=>{const a=all().filter(i=>selection.has(i.id));if(a.length)identifySelected(a);else notify('请先选择表情');}),button('归档 / 恢复',()=>{for(const i of all().filter(i=>selection.has(i.id)))edit(i,{archived:selectedTab!=='archived'});selection.clear();refreshGrid();}),fi,pi,di);}const count=el('div','ps-count ps-muted');const grid=el('div','ps-grid');const gallery=el('div','ps-gallery-page');gallery.append(search,tabs,controls,count,grid);box.append(head,subtitle);if(!pick){const nav=el('div','ps-page-nav'),settings=buildSettingsPage();const g=button('表情图库',()=>show('gallery')),t=button('偏好设置',()=>show('settings'));function show(page){gallery.hidden=page!=='gallery';settings.hidden=page!=='settings';g.classList.toggle('active',page==='gallery');t.classList.toggle('active',page==='settings');g.setAttribute('aria-pressed',String(page==='gallery'));t.setAttribute('aria-pressed',String(page==='settings'));if(page==='settings')applyBubbleStyle(settings,state().bubble);}nav.append(g,t);box.append(nav,gallery,settings);show('gallery');}else box.append(gallery);panel.append(box);panel.onclick=e=>{if(e.target===panel)closePanel();};mountModal(panel);refreshGrid();}
+function openPanel(pick=false){if(pick)return openPicker();closePanel();pickerMode=pick;selectedTab='all';panel=el('div','ps-overlay');const box=el('div','ps-panel');const head=el('div','ps-head');head.append(el('div','ps-title',pick?'选择表情':'猫猫表情铺'),button('×',closePanel));const subtitle=el('div','ps-muted','PurrSticker · V0.5.12');const search=el('input','ps-search');search.placeholder='搜索名称、情绪与标签';search.oninput=refreshGrid;const tabs=el('div','ps-tabs');for(const [id,t] of [['all','全部'],['public','公共'],['character','角色专属'],...(!pick?[['archived','已归档']]:[])]){const b=button(t,()=>{selectedTab=id;selection.clear();tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));refreshGrid();});if(id==='all')b.classList.add('active');tabs.append(b);}const controls=el('div','ps-tools');if(!pick){const scopeOptions=[['public','导入到公共图库']];if(currentScope())scopeOptions.push([currentScope(),'导入到当前角色 / 群聊']);let scope='public';const scopeSelect=select(scopeOptions,scope,v=>scope=v);const fi=el('input');fi.type='file';fi.multiple=true;fi.accept='image/png,image/jpeg,image/gif,image/webp';fi.hidden=true;fi.onchange=()=>{const files=[...fi.files];fi.value='';importFiles(files,scope);};const di=el('input');di.type='file';di.accept='.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document';di.multiple=true;di.hidden=true;di.onchange=()=>{const files=[...di.files];di.value='';importDocxFiles(files,scope);};const pi=el('input');pi.type='file';pi.accept='.json,application/json';pi.hidden=true;pi.onchange=()=>{const f=pi.files[0];pi.value='';importPack(f,scope);};controls.append(scopeSelect,button('本地图片 / GIF',()=>fi.click()),button('在线导入',()=>onlineImport(scope)),button('导入 DOCX',()=>di.click()),button('导入合集',()=>pi.click()),button('导出合集',exportPack),button('识图所选',()=>{const a=all().filter(i=>selection.has(i.id));if(a.length)identifySelected(a);else notify('请先选择表情');}),button('归档 / 恢复',()=>{for(const i of all().filter(i=>selection.has(i.id)))edit(i,{archived:selectedTab!=='archived'});selection.clear();refreshGrid();}),fi,pi,di);}const count=el('div','ps-count ps-muted');const grid=el('div','ps-grid');const gallery=el('div','ps-gallery-page');gallery.append(search,tabs,controls,count,grid);box.append(head,subtitle);if(!pick){const nav=el('div','ps-page-nav'),settings=buildSettingsPage();const g=button('表情图库',()=>show('gallery')),t=button('偏好设置',()=>show('settings'));function show(page){gallery.hidden=page!=='gallery';settings.hidden=page!=='settings';g.classList.toggle('active',page==='gallery');t.classList.toggle('active',page==='settings');g.setAttribute('aria-pressed',String(page==='gallery'));t.setAttribute('aria-pressed',String(page==='settings'));if(page==='settings')applyBubbleStyle(settings,state().bubble);}nav.append(g,t);box.append(nav,gallery,settings);show('gallery');}else box.append(gallery);panel.append(box);panel.onclick=e=>{if(e.target===panel)closePanel();};mountModal(panel);refreshGrid();}
 function buildRegionEditor(){
  const root=el('div','ps-region-editor'),scope=currentScope();
  let view=scope?'role':'global',target='white';
@@ -233,18 +233,24 @@ function buildRegionEditor(){
  const globalBtn=button('全局名单',()=>{view='global';draw();}),roleBtn=button('角色专属',()=>{view='role';draw();});
  roleBtn.disabled=!scope;nav.append(globalBtn,roleBtn);root.append(nav,body);
  function draw(){
-  const s=state(),key=view==='role'?scope:null,inherited=!!key&&!hasScopedRule(s,key);
+  const s=state(),key=view==='role'?scope:null;
   globalBtn.classList.toggle('active',view==='global');roleBtn.classList.toggle('active',view==='role');
   body.replaceChildren();
   const status=el('div','ps-region-status');
-  if(key){
-   status.append(el('span','ps-muted',inherited?'当前角色 / 群聊 · 继承全局名单':'当前角色 / 群聊 · 专属名单生效'));
-   status.append(inherited?button('启用专属名单',()=>{writeRegionRule(key,resolveRegionRule(state(),null));draw();}):button('恢复继承全局',()=>{inheritRegionRule(key);draw();}));
-  }else status.append(el('span','ps-muted','全局默认 · 未启用专属名单的角色共用'));
+  function drawStatus(){
+   status.replaceChildren();
+   if(key){
+    const inherited=!hasScopedRule(state(),key);
+    status.append(el('span','ps-muted',inherited?'当前角色 / 群聊 · 继承全局，编辑即启用专属名单':'当前角色 / 群聊 · 专属名单生效'));
+    status.append(inherited?button('启用专属名单',()=>{writeRegionRule(key,resolveRegionRule(state(),null));drawStatus();}):button('恢复继承全局',()=>{inheritRegionRule(key);draw();}));
+   }else status.append(el('span','ps-muted','全局默认 · 未启用专属名单的角色共用'));
+  }
+  drawStatus();
   body.append(status);
   const controls={},rule=resolveRegionRule(s,key);
   const shortcuts=el('div','ps-region-shortcuts'),chips=el('div','ps-region-chips');
   const addBox=el('input','ps-tag-add-input');addBox.type='text';addBox.placeholder='输入快捷标签，例如 extra';
+  const restoreShortcut=button('恢复全局快捷词',()=>{const copy={...state().roleTagShortcuts};delete copy[key];state().roleTagShortcuts=copy;save();drawChips();});
   const addTag=()=>{
    const tags=parseTags(addBox.value);
    if(!tags.length){notify('请输入有效的标签名称','warning');return;}
@@ -256,33 +262,32 @@ function buildRegionEditor(){
   targetNav.append(w,b);
   function drawChips(){
    w.classList.toggle('active',target==='white');b.classList.toggle('active',target==='black');
-   w.disabled=b.disabled=inherited;
+   restoreShortcut.hidden=!(key&&own(state().roleTagShortcuts,key));
    chips.replaceChildren();
    const tags=resolveShortcuts(state(),key);
    const picked=parseTags(controls[target]?.value||'');
    for(const tag of tags){
     const wrap=el('div','ps-tag-chip'+(picked.includes(tag)?' active':''));
     const pick=button(tag,()=>{
-     if(inherited)return;
      const t=controls[target],list=parseTags(t.value);
      t.value=(list.includes(tag)?list.filter(x=>x!==tag):[...list,tag]).join('\n');
      commit();
     });
-    pick.disabled=inherited;pick.setAttribute('aria-pressed',String(picked.includes(tag)));pick.title='点击添加或移除标签';
+    pick.setAttribute('aria-pressed',String(picked.includes(tag)));pick.title='点击添加或移除标签';
     const remove=button('×',()=>{writeShortcuts(key,resolveShortcuts(state(),key).filter(x=>x!==tag));drawChips();});
     remove.title='删除快捷词 '+tag;remove.setAttribute('aria-label',remove.title);wrap.append(pick,remove);chips.append(wrap);
    }
    if(!tags.length)chips.append(el('div','ps-muted','还没有快捷词，可在下方添加。'));
   }
-  function commit(){if(inherited)return;writeRegionRule(key,{white:parseTags(controls.white.value),black:parseTags(controls.black.value)});drawChips();}
+  function commit(){writeRegionRule(key,{white:parseTags(controls.white.value),black:parseTags(controls.black.value)});drawStatus();drawChips();}
   for(const [k,label,hint] of [['white','白名单 · 允许区域','content, chat'],['black','黑名单 · 排除区域','thinking, summary, status']]){
-   const t=el('textarea','ps-region-input');t.rows=3;t.value=rule[k].join('\n');t.placeholder=hint;t.disabled=inherited;controls[k]=t;t.onchange=commit;t.onfocus=()=>{target=k;drawChips();};
+   const t=el('textarea','ps-region-input');t.rows=3;t.value=rule[k].join('\n');t.placeholder=hint;controls[k]=t;t.oninput=commit;t.onfocus=()=>{target=k;drawChips();};
    body.append(el('div','',label),t);
   }
   const addRow=el('div','ps-tag-add-row');addRow.append(addBox,button('＋ 添加',addTag));
   shortcuts.append(el('strong','','常用快捷标签'),targetNav,chips,addRow);
-  if(key&&own(s.roleTagShortcuts,key))shortcuts.append(button('恢复全局快捷词',()=>{const copy={...state().roleTagShortcuts};delete copy[key];state().roleTagShortcuts=copy;save();draw();}));
-  shortcuts.append(el('div','ps-muted',inherited?'启用专属名单后即可点击快捷词填入名单。快捷词可提前自定义。':'点击快捷词添加或移除；× 只删除快捷词，不改变已填写的名单。'));
+  if(key)shortcuts.append(restoreShortcut);
+  shortcuts.append(el('div','ps-muted','点击快捷词添加或移除；角色继承全局时，首次编辑自动创建专属名单。× 只删除快捷词，不改变已填写的名单。'));
   body.append(shortcuts,el('div','ps-muted','每行一个标签或用逗号分隔。白名单留空表示不限区域；黑名单优先。专属名单独立替代全局名单，留空也会独立生效。'));
   drawChips();
  }
@@ -299,7 +304,7 @@ function buildSettingsPage(){
  ['左气泡颜色','右气泡颜色','左文字颜色','右文字颜色'].forEach((label,i)=>custom.append(field(label,input(opts.custom[i],v=>{const colors=[...bubbleOptions(state().bubble).custom];colors[i]=v;change({custom:colors});},'color'))));beauty.append(custom);
  for(const [key,label,min,max] of [['opacity','气泡透明度（%）',0,100],['radius','圆角（px）',4,32],['spacing','气泡间距（px）',0,24]]){const slider=el('input');slider.type='range';slider.min=min;slider.max=max;slider.value=opts[key];const value=el('span','ps-range-value',String(opts[key]));slider.oninput=()=>{value.textContent=slider.value;change({[key]:Number(slider.value)});};const controls=el('span','ps-range-controls');controls.append(slider,value);beauty.append(field(label,controls));}beauty.append(preview);refreshPreview();
  const rules=section('正文标签生效范围');rules.append(buildRegionEditor());
- const about=section('关于与诊断');about.append(button('安装 / 恢复 QR 表情按钮',()=>installQR(true)),button('复制诊断信息',async()=>{const c=ctx();const info=JSON.stringify({version:'0.5.11',bubbleEnabled:!!s.bubbleEnabled,bubble:bubbleOptions(s.bubble),builtin:builtin.length,custom:s.items.length,remote:s.items.filter(i=>i.url).length,eligible:all().filter(eligible).length,mode:s.mode,enabled:s.enabled,tagRules:regionRule(),tagRuleSource:hasScopedRule(s,currentScope())?'character':'global',globalTagRules:normalizeRule(s.tagRules),tagShortcuts:resolveShortcuts(s,currentScope()),chat:!!$('#chat'),prompt:!!c.extensionPrompts?.[KEY]?.value},null,2);try{await navigator.clipboard.writeText(info);notify('已复制');}catch{prompt('复制诊断信息',info);}}),el('div','ps-muted','PurrSticker · V0.5.11 · 设置自动保存'));return page;
+ const about=section('关于与诊断');about.append(button('安装 / 恢复 QR 表情按钮',()=>installQR(true)),button('复制诊断信息',async()=>{const c=ctx();const info=JSON.stringify({version:'0.5.12',bubbleEnabled:!!s.bubbleEnabled,bubble:bubbleOptions(s.bubble),builtin:builtin.length,custom:s.items.length,remote:s.items.filter(i=>i.url).length,eligible:all().filter(eligible).length,mode:s.mode,enabled:s.enabled,tagRules:regionRule(),tagRuleSource:hasScopedRule(s,currentScope())?'character':'global',globalTagRules:normalizeRule(s.tagRules),tagShortcuts:resolveShortcuts(s,currentScope()),chat:!!$('#chat'),prompt:!!c.extensionPrompts?.[KEY]?.value},null,2);try{await navigator.clipboard.writeText(info);notify('已复制');}catch{prompt('复制诊断信息',info);}}),el('div','ps-muted','PurrSticker · V0.5.12 · 设置自动保存'));return page;
 }
 function installSettings(){const parent=$('#extensions_settings2')||$('#extensions_settings');if(!parent||$('#ps-settings'))return;const wrap=el('div','inline-drawer');wrap.id='ps-settings';const header=el('div','inline-drawer-toggle inline-drawer-header');header.append(el('b','','PurrSticker · 猫猫表情铺'),el('div','inline-drawer-icon fa-solid fa-circle-chevron-down down'));const content=el('div','inline-drawer-content');const b=el('button','menu_button','打开猫猫表情铺');b.type='button';b.onclick=()=>openPanel();content.append(b);wrap.append(header,content);parent.append(wrap);}
 function installMenu(){const parent=$('#extensionsMenu');if(!parent||$('#ps-menu-entry'))return;const b=el('div','list-group-item flex-container flexGap5 interactable');b.id='ps-menu-entry';b.tabIndex=0;b.setAttribute('role','button');const icon=el('i','fa-solid fa-face-smile');b.append(icon,el('span','','猫猫表情铺'));const open=()=>openPanel();b.onclick=open;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};parent.append(b);}
