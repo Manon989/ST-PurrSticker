@@ -90,5 +90,4 @@
 .ps-sticker-action-menu h3{overflow-wrap:anywhere;}
 .ps-sticker-action-menu>.ps-btn{width:100%;box-sizing:border-box;}
 
-.ps-tools>.ps-import-scope[hidden]{display:none!important;}
 .ps-tools>.ps-import-action:disabled{opacity:.5;cursor:default;}
