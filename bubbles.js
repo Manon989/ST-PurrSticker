@@ -1,14 +1,33 @@
 // Only our explicit, single-line message format is decorated. Never infer bubbles from prose.
 const pattern=()=>/⟦ps-chat:([LR])\|([^⟦⟧\r\n]{1,60})⟧([^⟦⟧\r\n]*?)⟦\/ps-chat⟧/g;
-export function bubblePrompt(){
+const NAME_PROTOCOLS={
+ both:{
+  rule:'发送者名称使用「网名（真名）」格式。括号内填写该角色的真实姓名；只有一种已知称呼时，直接使用该称呼。',
+  left:'月亮不睡觉（小明）',right:'草莓奶糖（小红）'
+ },
+ nick:{
+  rule:'发送者名称仅填写该角色在当前聊天中的网名或昵称，直接使用名称，不添加真名或括号。角色没有已知网名时，沿用当前场景已有称呼。',
+  left:'月亮不睡觉',right:'草莓奶糖'
+ },
+ real:{
+  rule:'发送者名称仅填写该角色的真实姓名，直接使用姓名，不添加网名或括号。真实姓名尚未设定时，沿用角色已有称呼。',
+  left:'小明',right:'小红'
+ }
+};
+export function bubblePrompt(opts){
+ const mode=bubbleOptions(opts).nameMode, names=NAME_PROTOCOLS[mode];
  return `【聊天气泡协议】
 场景适配：正文、小剧场与番外中的每个交流场景均独立采用与其媒介相符的排版。采用普通文本排版的一对一私聊、私信与短信时，使用下述气泡格式呈现每条消息。论坛、群聊、社交动态、弹幕及采用专属排版的场景沿用各自的消息格式。
 
-输出格式，每条消息独立成行：
-⟦ps-chat:L|发送者名称⟧消息内容⟦/ps-chat⟧
-⟦ps-chat:R|发送者名称⟧消息内容⟦/ps-chat⟧
+【发送者名称】
+${names.rule}
+名称栏专门用于人物称呼；时间、日期、动作、神态、心理活动及旁白属于各自的叙事或时间区域，不写入发送者名称栏。括号在名称栏中仅用于标识真名。
 
-L 对应对方，R 对应主控角色。发送者名称沿用当前场景中的称呼，消息内容为实际发送的文字或表情包标记。每条气泡使用一对完整标记，在同一行闭合。
+【输出格式示例】
+⟦ps-chat:L|${names.left}⟧今天有空吗？⟦/ps-chat⟧
+⟦ps-chat:R|${names.right}⟧有呀！⟦/ps-chat⟧
+
+L 对应对方，R 对应主控角色。示例人名仅用于说明格式，实际使用当前角色的称呼。消息内容为实际发送的文字或表情包标记。每条气泡独立成行，使用一对完整标记，在同一行闭合。
 
 原预设的排版与标签结构优先。表情包通常作为独立的一条消息发送；强化文字情绪时也使用单独的一组气泡标记包裹表情包，沿用同一发言者的名称与方向。`;
 }
