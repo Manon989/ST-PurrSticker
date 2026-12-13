@@ -60,3 +60,19 @@
 .ps-sticker-size-placeholder{width:var(--ps-size,116px)!important;max-width:100%!important;aspect-ratio:1;max-height:240px;display:flex;align-items:center;justify-content:center;border:1px dashed currentColor;border-radius:8px;background:#8881;opacity:.65;box-sizing:border-box;}
 .ps-sticker-size-placeholder>i{font-size:clamp(16px,calc(var(--ps-size,116px)*.32),76px);}
 .ps-sticker-size-preview .ps-sticker-size-select{min-width:0;max-width:64%!important;}
+
+/* Keep each message's text intact; collect only its own stickers at the bottom. */
+#chat .mes_text .ps-sticker-anchor{display:none!important;}
+#chat .mes_text .ps-sticker-tray{display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:flex-start!important;justify-content:flex-start!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;clear:both!important;float:none!important;background:transparent!important;border:0!important;box-shadow:none!important;}
+#chat .mes_text .ps-sticker-tray>.ps-sticker-line{display:block!important;flex:0 1 auto!important;width:fit-content!important;max-width:100%!important;margin:0!important;padding:0!important;}
+#chat .mes_text .ps-sticker-tray>.ps-sticker-line>.ps-chat-sticker{margin:0!important;}
+.ps-size-pick-row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.ps-size-pick-row>.ps-muted{min-width:0;overflow-wrap:anywhere;}
+.ps-size-pick-row>.ps-btn{flex-shrink:0;}
+.ps-size-pick-gallery{display:flex;flex-direction:column;gap:8px;}
+.ps-size-pick-gallery[hidden],.ps-sticker-size-sample[hidden]{display:none!important;}
+.ps-size-pick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:250px;overflow:auto;overscroll-behavior:contain;}
+.ps-size-pick-grid>.ps-size-pick-tile{display:flex;flex-direction:column;gap:4px;align-items:center;min-width:0;padding:5px;}
+.ps-size-pick-tile[aria-pressed=true]{outline:2px solid currentColor;}
+.ps-size-pick-tile>img{width:100%;aspect-ratio:1;object-fit:contain;}
+.ps-size-pick-name{font-size:.8em;overflow-wrap:anywhere;}
