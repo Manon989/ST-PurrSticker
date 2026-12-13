@@ -10,7 +10,7 @@ export function bubblePrompt(){
 
 L 对应对方，R 对应主控角色。发送者名称沿用当前场景中的称呼，消息内容为实际发送的文字或表情包标记。每条气泡使用一对完整标记，在同一行闭合。
 
-原预设的排版与标签结构优先。表情包可独立使用，也可与气泡搭配。`;
+原预设的排版与标签结构优先。表情包通常作为独立的一条消息发送；强化文字情绪时也使用单独的一组气泡标记包裹表情包，沿用同一发言者的名称与方向。`;
 }
 export const THEMES={pink:['#F2E4E8','#DCB0BE','#67434F','#593440'],cream:['#EFE5D8','#D5B39B','#654C3D','#51382C'],green:['#E4EAE0','#91A695','#435849','#233D2B'],purple:['#EDE7F3','#C3B0D8','#645570','#49365D'],ink:['#EAEAEA','#363638','#333333','#FFFFFF']};
 export const DEFAULT_BUBBLE={theme:'pink',nameMode:'both',opacity:100,radius:18,spacing:10,custom:[...THEMES.pink]};
