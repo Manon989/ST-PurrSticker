@@ -1,4 +1,4 @@
-# PurrSticker · 猫猫表情铺 v0.5.3
+# PurrSticker · 猫猫表情铺 v0.5.4
 
 SillyTavern 自主表情包与可选聊天气泡美化扩展。默认空图库，不附带表情包图片或第三方图床合集。
 
