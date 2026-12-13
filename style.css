@@ -13,7 +13,7 @@
 [data-ps-names="nick"] .ps-bubble-name .ps-real{display:none}[data-ps-names="real"] .ps-has-real .ps-nick,[data-ps-names="real"] .ps-has-real .ps-real{display:none}[data-ps-names="real"] .ps-has-real .ps-real-only{display:inline}
 :is(#chat .mes_text,.ps-bubble-preview) .ps-bubble-on>.ps-bubble-body{display:block!important;box-sizing:border-box;width:fit-content;max-width:88%;padding:.63em .87em;border-radius:var(--ps-radius,18px);background:var(--ps-left-bg,#F2E4E8);color:var(--ps-left-ink,#67434F);text-align:left;font:inherit;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:none;}
 :is(#chat .mes_text,.ps-bubble-preview) .ps-bubble-on.ps-bubble-right>.ps-bubble-body{background:var(--ps-right-bg,#DCB0BE);color:var(--ps-right-ink,#593440);}
-#chat .mes_text .ps-bubble-on>.ps-bubble-body>.ps-chat-sticker{border-radius:.7em!important;margin:6px auto 6px 0!important;vertical-align:top;max-width:100%!important;}
+#chat .mes_text .ps-bubble-on>.ps-bubble-body>.ps-chat-sticker{border-radius:var(--ps-sticker-radius,8px)!important;margin:6px auto 6px 0!important;vertical-align:top;max-width:100%!important;}
 .ps-gallery-page,.ps-settings-page{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:2px;}
 .ps-gallery-page[hidden],.ps-settings-page[hidden],.ps-custom-colors[hidden]{display:none!important;}
 .ps-gallery-page .ps-grid{overflow:visible;flex-shrink:0;}.ps-page-nav{display:flex;gap:4px;padding:3px;border-radius:12px;background:#8881;flex-shrink:0;}.ps-page-nav .ps-btn{flex:1;border:0;padding:9px;}.ps-page-nav .active{background:var(--SmartThemeBlurTintColor,#fff);box-shadow:0 1px 5px #0002;font-weight:600;}.ps-panel{height:min(760px,88dvh);max-height:88dvh;}.ps-setting-section{display:flex;flex-direction:column;gap:12px;padding:12px;border:1px solid var(--SmartThemeBorderColor,#8885);border-radius:14px;}.ps-setting-section h4{margin:0;font-size:.94em;opacity:.78;}.ps-setting-section .ps-field{min-height:26px;}.ps-setting-section input:not([type=checkbox]):not([type=range]){width:95px;}.ps-custom-colors{display:flex;flex-direction:column;gap:7px;}.ps-range-controls{display:flex;align-items:center;gap:6px;width:52%;}.ps-range-controls input{width:100%;min-width:0;}.ps-range-value{min-width:3ch;text-align:right;}.ps-bubble-preview{background:none!important;border:0;box-shadow:none;padding:4px;}.ps-panel .ps-head,.ps-panel>.ps-muted{flex-shrink:0;}
@@ -45,7 +45,7 @@
 /* Sticker line: isolate the image from surrounding text without changing the host bubble. */
 #chat .mes_text .ps-sticker-line{display:block!important;float:none!important;clear:both!important;width:100%!important;max-width:100%!important;min-width:0!important;flex:0 0 100%!important;box-sizing:border-box!important;margin:6px 0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;text-align:left!important;}
 #chat .mes_text .ps-sticker-line>.ps-chat-sticker{display:block!important;margin:0 auto 0 0!important;float:none!important;height:auto!important;max-width:100%!important;}
-#chat .mes_text .ps-bubble-on>.ps-bubble-body>.ps-sticker-line>.ps-chat-sticker{border-radius:.7em!important;}
+#chat .mes_text .ps-bubble-on>.ps-bubble-body>.ps-sticker-line>.ps-chat-sticker{border-radius:var(--ps-sticker-radius,8px)!important;}
 
 /* Live sticker size control: preview uses the same width and aspect-ratio rules as chat. */
 .ps-sticker-size-controls,.ps-sticker-size-bounds{display:flex;align-items:center;gap:10px;min-width:0;}
@@ -76,3 +76,5 @@
 .ps-size-pick-tile[aria-pressed=true]{outline:2px solid currentColor;}
 .ps-size-pick-tile>img{width:100%;aspect-ratio:1;object-fit:contain;}
 .ps-size-pick-name{font-size:.8em;overflow-wrap:anywhere;}
+ 
+.ps-sticker-display-label{font-size:.94em;font-weight:600;margin-top:4px;}
