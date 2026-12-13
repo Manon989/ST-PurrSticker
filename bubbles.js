@@ -1,5 +1,5 @@
-// Only our explicit, single-line message format is decorated. Never infer bubbles from prose.
-const pattern=()=>/⟦ps-chat:([LR])\|([^⟦⟧\r\n]{1,60})⟧([^⟦⟧\r\n]*?)⟦\/ps-chat⟧/g;
+// Only explicit message markers are decorated, including text split by HTML formatting.
+const pattern=()=>/⟦ps-chat:([LR])\|([^⟦⟧\r\n]{1,60})⟧([^⟦⟧]*?)⟦\/ps-chat⟧/g;
 const NAME_PROTOCOLS={
  both:{
   left:'月亮不睡觉（小明）',right:'草莓奶糖（小红）'
@@ -30,19 +30,38 @@ export function bubbleOptions(value){const x={...DEFAULT_BUBBLE,...value};return
 export function splitName(value){const name=String(value).trim();const m=name.match(/^(.+?)\s*[（(]([^（）()]+)[）)]$/);return m?[m[1].trim(),m[2].trim()]:[name,''];}
 export function applyBubbleStyle(root,opts){const x=bubbleOptions(opts),colors=x.theme==='custom'?x.custom:THEMES[x.theme];const alpha=Math.round(x.opacity*255/100).toString(16).padStart(2,'0');['--ps-left-bg','--ps-right-bg','--ps-left-ink','--ps-right-ink'].forEach((k,i)=>root.style.setProperty(k,colors[i]+(i<2?alpha:'')));root.style.setProperty('--ps-radius',x.radius+'px');root.style.setProperty('--ps-spacing',x.spacing+'px');root.dataset.psNames=x.nameMode;}
 export function nameNode(value){const name=document.createElement('span');name.className='ps-bubble-name';const [nick,real]=splitName(value);const n=document.createElement('span');n.className='ps-nick';n.textContent=nick;name.append(n);if(real){name.classList.add('ps-has-real');const r=document.createElement('span');r.className='ps-real';r.textContent='（'+real+'）';const plain=document.createElement('span');plain.className='ps-real-only';plain.textContent=real;name.append(r,plain);}return name;}
+const BUBBLE_SKIP='pre,code,script,style,textarea,button,a,iframe,.ps-bubble-row,.ps-panel,.mes_reasoning,.mes_reasoning_details,[contenteditable=true]';
+const BUBBLE_BOUNDARY='div,section,article,aside,header,footer,li,blockquote,td,th,dd,dt,details,summary,table,ul,ol,h1,h2,h3,h4,h5,h6,hr,img,svg,video,audio,input';
+function bubbleRuns(root){
+ const runs=[];let run={text:'',parts:[]};
+ const flush=()=>{if(run.parts.length)runs.push(run);run={text:'',parts:[]};};
+ const line=()=>{if(run.text&&!run.text.endsWith('\n'))run.text+='\n';};
+ function walk(node){
+  if(node.nodeType===3){const text=node.nodeValue;if(text){run.parts.push({node,start:run.text.length,end:run.text.length+text.length});run.text+=text;}return;}
+  if(node.nodeType!==1)return;
+  if(node!==root&&node.matches(BUBBLE_SKIP)){flush();return;}
+  if(node.tagName==='BR'){line();return;}
+  const boundary=node!==root&&node.matches(BUBBLE_BOUNDARY),paragraph=node.tagName==='P';
+  if(boundary)flush();else if(paragraph)line();
+  for(const child of node.childNodes)walk(child);
+  if(boundary)flush();else if(paragraph)line();
+ }
+ walk(root);flush();return runs;
+}
 export function renderBubbles(root,enabled,opts){
  if(!root)return;
  applyBubbleStyle(root,opts);
- const existing=root.querySelectorAll('.ps-bubble-row');
- for(const row of existing)row.classList.toggle('ps-bubble-on',!!enabled);
- if(!root.textContent.includes('⟦ps-chat:'))return;
- const skip='pre,code,script,style,textarea,button,a,.ps-bubble-row,.ps-panel,.mes_reasoning,.mes_reasoning_details,[contenteditable=true]';
- const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>!n.parentElement?.closest(skip)&&n.nodeValue.includes('⟦ps-chat:')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
- const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
- for(const n of nodes){const str=n.nodeValue;let pos=0;const f=document.createDocumentFragment();for(const m of str.matchAll(pattern())){
-  if(!m[3].trim())continue;
-  f.append(str.slice(pos,m.index));const row=document.createElement('span');row.className='ps-bubble-row '+(m[1]==='R'?'ps-bubble-right':'ps-bubble-left')+(enabled?' ps-bubble-on':'');
-  const name=nameNode(m[2]);
-  const body=document.createElement('span');body.className='ps-bubble-body';body.textContent=m[3];row.append(name,body);f.append(row);pos=m.index+m[0].length;
- }if(pos){f.append(str.slice(pos));n.replaceWith(f);}}
+ for(const row of root.querySelectorAll('.ps-bubble-row'))row.classList.toggle('ps-bubble-on',!!enabled);
+ if(!root.textContent.includes('ps-chat:'))return;
+ for(const run of bubbleRuns(root)){
+  const matches=[...run.text.matchAll(pattern())].filter(m=>m[3].trim());
+  for(const m of matches.reverse()){
+   const start=m.index,end=start+m[0].length;
+   const first=run.parts.find(p=>p.start<=start&&start<p.end),last=run.parts.find(p=>p.start<end&&end<=p.end);
+   if(!first||!last||!root.contains(first.node)||!root.contains(last.node))continue;
+   const row=document.createElement('span');row.className='ps-bubble-row '+(m[1]==='R'?'ps-bubble-right':'ps-bubble-left')+(enabled?' ps-bubble-on':'');
+   const body=document.createElement('span');body.className='ps-bubble-body';body.textContent=m[3];row.append(nameNode(m[2]),body);
+   const range=document.createRange();range.setStart(first.node,start-first.start);range.setEnd(last.node,end-last.start);range.deleteContents();range.insertNode(row);
+  }
+ }
 }
