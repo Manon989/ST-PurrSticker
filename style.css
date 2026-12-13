@@ -38,3 +38,6 @@
 .ps-tag-chip>.ps-btn:last-child{opacity:.7;border-left:1px solid var(--SmartThemeBorderColor,#8885);flex-shrink:0;}
 .ps-tag-add-row>.ps-tag-add-input{width:auto!important;flex:1;min-width:80px;max-width:100%;padding:7px;border-radius:9px;border:1px solid var(--SmartThemeBorderColor,#8885);background:transparent;color:inherit;font:inherit;}
 .ps-region-editor :disabled{opacity:.55;cursor:default;}
+
+/* Native extension button: layout only; colors, borders and typography follow the theme. */
+#ps-settings .inline-drawer-content > .purr-native-open{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;align-self:flex-start!important;width:max-content!important;min-width:max-content!important;max-width:100%!important;height:auto!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;writing-mode:horizontal-tb!important;text-orientation:mixed!important;box-sizing:border-box!important;}
