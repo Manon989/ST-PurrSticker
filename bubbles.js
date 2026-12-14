@@ -17,7 +17,7 @@ const NAME_PROTOCOLS={
   rule:'- 真名：角色的真实姓名。'
  }
 };
-export function bubblePrompt(opts){
+export function bubblePrompt(opts,withStickers=false){
  const mode=bubbleOptions(opts).nameMode, names=NAME_PROTOCOLS[mode];
  return `【聊天气泡协议】
 
@@ -28,7 +28,7 @@ export function bubblePrompt(opts){
 
 【示例】
 ⟦ps-chat:L|${names.left}⟧今天有空吗？⟦/ps-chat⟧
-⟦ps-chat:R|${names.right}⟧有呀！⟦/ps-chat⟧
+⟦ps-chat:R|${names.right}⟧有呀！⟦/ps-chat⟧${withStickers?`\n\n【表情包联合示例】\n⟦ps-chat:L|${names.left}⟧你怎么才回我！⟦/ps-chat⟧\n⟦ps-chat:L|${names.left}⟧[sticker:ID]⟦/ps-chat⟧`:''}
 
 【格式定义】
 - L：对话另一方。
