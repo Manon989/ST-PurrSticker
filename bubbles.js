@@ -4,33 +4,37 @@ const NAME_PROTOCOLS={
  both:{
   format:'网名（真名）',
   left:'月亮不睡觉（陈明）',right:'草莓奶糖（林夏）',
-  rule:'名称替换为当前角色，括号内仅填角色真名。'
+  rule:'- 网名：角色使用的网络昵称。\n- 真名：角色的真实姓名。'
  },
  nick:{
   format:'网名',
   left:'月亮不睡觉',right:'草莓奶糖',
-  rule:'标头仅填当前角色的网名。'
+  rule:'- 网名：角色使用的网络昵称。'
  },
  real:{
   format:'真名',
   left:'陈明',right:'林夏',
-  rule:'标头仅填当前角色的真名。'
+  rule:'- 真名：角色的真实姓名。'
  }
 };
 export function bubblePrompt(opts){
  const mode=bubbleOptions(opts).nameMode, names=NAME_PROTOCOLS[mode];
- return `【聊天气泡】
+ return `【聊天气泡协议】
 
-原预设排版与标签优先。正文、小剧场、番外各场景按媒介独立排版：普通文本的一对一私聊、私信、短信使用下方气泡；论坛、群聊、社交动态、弹幕及专属排版场景沿用原格式。
+使用以下格式呈现聊天消息，变量根据当前语境填写。
 
-格式：⟦ps-chat:方向|${names.format}⟧消息内容⟦/ps-chat⟧
+【格式模板】
+⟦ps-chat:方向|${names.format}⟧消息内容⟦/ps-chat⟧
 
-示例：
+【示例】
 ⟦ps-chat:L|${names.left}⟧今天有空吗？⟦/ps-chat⟧
 ⟦ps-chat:R|${names.right}⟧有呀！⟦/ps-chat⟧
 
-- L 为对话另一方，R 为主控角色；${names.rule}
-- 气泡仅包裹发出的消息，对话保持日常称呼；如涉及叙述部分，则置于气泡外并使用第三人称。`;
+【格式定义】
+- L：对话另一方。
+- R：主控角色。
+${names.rule}
+- 消息内容：角色发送的信息。`;
 }
 export const THEMES={pink:['#F2E4E8','#DCB0BE','#67434F','#593440'],cream:['#EFE5D8','#D5B39B','#654C3D','#51382C'],green:['#E4EAE0','#91A695','#435849','#233D2B'],purple:['#EDE7F3','#C3B0D8','#645570','#49365D'],ink:['#EAEAEA','#363638','#333333','#FFFFFF']};
 export const DEFAULT_BUBBLE={theme:'pink',nameMode:'both',opacity:100,radius:18,spacing:10,custom:[...THEMES.pink]};
