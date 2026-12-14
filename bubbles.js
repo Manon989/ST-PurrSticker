@@ -21,7 +21,9 @@ export function bubblePrompt(opts,withStickers=false){
  const mode=bubbleOptions(opts).nameMode, names=NAME_PROTOCOLS[mode];
  return `【聊天气泡协议】
 
-使用以下格式呈现聊天消息，变量根据当前语境填写。
+聊天气泡是呈现角色线上交流的统一格式。
+
+当剧情涉及聊天、短信、私信、群聊等即时通讯内容时，主动使用以下格式呈现每一条消息，包括文字、表情包、语音及其他媒体消息。
 
 【格式模板】
 ⟦ps-chat:方向|${names.format}⟧消息内容⟦/ps-chat⟧
