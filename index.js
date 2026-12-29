@@ -83,7 +83,7 @@ function transferSelectedGallery(toPublic){
  if(!moved)return;
  selection.clear();save();refreshGrid();notify(`已导入到${toPublic?'公共图库':'角色图库'} ${moved} 张表情包`);
 }
-const all=()=>[...builtin.map(i=>({...i,...(state().overrides[i.id]||{})})),...state().items];
+const all=()=>{const s=state();return [...builtin.map(i=>({...i,...(s.overrides[i.id]||{})})),...s.items];};
 const eligible=(i)=>!i.archived&&i.enabled!==false&&(i.scope==='public'||i.scope===currentScope())&&!i.builtin;
 const source=i=>i.builtin?new URL('stickers/'+i.file,ROOT).href:(safePath(i.path)||safeRemoteUrl(i.url));
 function safePath(path){if(typeof path!=='string')return '';const m=path.match(/^\/?(?:user\/)?files\/(purrsticker-[a-z0-9_-]+\.(?:png|jpg|gif|webp))$/i);return m?'/user/files/'+m[1]:'';}
@@ -194,7 +194,7 @@ function imageNode(item,raw,anchor){
  important(img,{display:'block',float:'none',width:'var(--ps-size,116px)',height:'auto','max-width':'100%','max-height':'240px','object-fit':'contain',margin:'0',padding:'0','vertical-align':'top'});
  img.referrerPolicy='no-referrer';img.alt=item.name;img.title=item.name;img.loading='lazy';img.decoding='async';applyStickerSize(img);
  img.addEventListener('click',()=>preview(item));
- img.addEventListener('error',()=>{if(anchor.isConnected&&stickerNodes.get(anchor)===line){const fallback=el('span','ps-missing',raw);fallback.title='表情包文件无法读取';fallback.dataset.psRaw=raw;anchor.replaceWith(fallback);line.remove();schedule();}},{once:true});
+ img.addEventListener('error',()=>{if(anchor.isConnected&&stickerNodes.get(anchor)===line){const fallback=el('span','ps-missing',raw);fallback.title='表情包文件无法读取';fallback.dataset.psRaw=raw;anchor.replaceWith(fallback);line.remove();markRoot(fallback.closest(".mes_text"));requestFlush();}},{once:true});
  line.append(img);img.src=source(item);return line;
 }
 // Prefer the actual message content, never an enclosing chat list or speaker row.
@@ -222,9 +222,9 @@ function reconcileStickerTrays(root,groups){
  }
  for(const tray of existing)if(!kept.has(tray))tray.remove();
 }
-function render(root){
+function render(root,getLookup){
  if(!root||!state()||(!root.textContent.toLowerCase().includes('[sticker:')&&!root.querySelector('[data-ps-raw],.ps-sticker-tray')))return;
- const lookup=new Map(all().map(i=>[i.id,i])),r=regionRule();
+ const lookup=getLookup(),r=regionRule();
  const messageId=root.closest('.mes')?.getAttribute('mesid');const msg=messageId!=null&&/^\d+$/.test(messageId)?ctx().chat?.[Number(messageId)]:null;
  const restricted=(r.white.length||r.black.length)&&!msg?.is_user;
  const permissions=restricted?markerPermissions(msg?.mes,r):null;
@@ -255,8 +255,85 @@ function render(root){
  for(const a of anchors){if(!root.contains(a))continue;const host=stickerHost(a,root),line=stickerNodes.get(a);if(!line)continue;if(!groups.has(host))groups.set(host,[]);groups.get(host).push(line);}
  reconcileStickerTrays(root,groups);
 }
-function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;document.querySelectorAll('#chat .mes_text').forEach(root=>{renderBubbles(root,state().bubbleEnabled,state().bubble);render(root);});document.querySelectorAll('#chat .ps-chat-sticker').forEach(i=>applyStickerSize(i));});}
-function watch(){const chat=$('#chat');if(!chat)return;observer?.disconnect();observer=new MutationObserver(records=>{for(const r of records){const t=r.target.nodeType===1?r.target:r.target.parentElement;if(t?.closest('.mes_text')||[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches('.mes,.mes_text')||n.querySelector('.mes_text')))){schedule();break;}}});observer.observe(chat,{childList:true,subtree:true,characterData:true});schedule();}
+// Only initial mounts and changes to settings need to revisit history.
+const pendingRoots=new Set();
+const chatOptions={childList:true,subtree:true,characterData:true};
+let observedChat=null;
+function requestFlush(){
+ if(!scheduled&&pendingRoots.size){scheduled=true;requestAnimationFrame(flushRoots);}
+}
+function markRoot(root){
+ if(root&&observedChat?.contains(root))pendingRoots.add(root);
+}
+function markSubtree(node){
+ if(node?.nodeType!==1)return;
+ if(node.matches('.mes_text'))markRoot(node);
+ else if(node.firstElementChild)node.querySelectorAll('.mes_text').forEach(markRoot);
+}
+function collectChanges(records){
+ for(const record of records){
+  const target=record.target.nodeType===1?record.target:record.target.parentElement;
+  const root=target?.closest('.mes_text');
+  if(root)markRoot(root);
+  else for(const node of record.addedNodes)markSubtree(node);
+ }
+}
+function flushRoots(){
+ const chat=observedChat, current=observer;
+ if(!chat||!current||!chat.isConnected){scheduled=false;pendingRoots.clear();return;}
+ // Include changes queued just before this frame. Ignore our own synchronous
+ // marker replacements, but always resume observing before yielding.
+ collectChanges(current.takeRecords());
+ current.disconnect();
+ const start=performance.now();
+ let lookup,processed=0;
+ const getLookup=()=>lookup??=new Map(all().map(i=>[i.id,i]));
+ try{
+  const config=state();
+  for(const root of pendingRoots){
+   pendingRoots.delete(root);
+   if(!chat.contains(root))continue;
+   try{
+    const text=root.textContent||'';
+    const bubble=text.includes('ps-chat:')||root.querySelector('.ps-bubble-row');
+    if(bubble)renderBubbles(root,config.bubbleEnabled,config.bubble);
+    if(bubble||/\[sticker:/i.test(text)||root.querySelector('[data-ps-raw],.ps-sticker-tray')){
+     render(root,getLookup);
+     root.querySelectorAll('.ps-chat-sticker').forEach(img=>applyStickerSize(img));
+    }
+   }catch(error){console.warn('[PurrSticker] message render failed',error);}
+   if(++processed>=12||performance.now()-start>=6)break;
+  }
+ }finally{
+  if(current===observer)current.observe(chat,chatOptions);
+  scheduled=false;
+  requestFlush();
+ }
+}
+function schedule(){
+ if(!observedChat)return;
+ pendingRoots.clear();
+ const roots=observedChat.querySelectorAll('.mes_text');
+ for(let i=roots.length-1;i>=0;i--)markRoot(roots[i]);
+ requestFlush();
+}
+function scheduleMessage(id){
+ const chat=document.getElementById('chat');
+ if(chat!==observedChat){watch();return;}
+ if(!chat)return;
+ const row=/^\d+$/.test(String(id))?chat.querySelector('.mes[mesid="'+id+'"]'):null;
+ markSubtree(row||chat.querySelector('.mes.last_mes')||chat.querySelector('.mes:last-child'));
+ requestFlush();
+}
+function watch(){
+ observer?.disconnect();
+ pendingRoots.clear();
+ observedChat=document.getElementById('chat');
+ if(!observedChat)return;
+ observer=new MutationObserver(records=>{collectChanges(records);requestFlush();});
+ observer.observe(observedChat,chatOptions);
+ schedule();
+}
 function preview(item){const o=el('div','ps-overlay ps-preview');const box=el('div','ps-preview-inner');const img=el('img');img.referrerPolicy='no-referrer';img.src=source(item);img.alt=item.name;const close=el('button','ps-btn','关闭');close.onclick=()=>o.remove();box.append(img,el('div','ps-muted',item.name),close);o.append(box);o.onclick=e=>{if(e.target===o)o.remove();};mountModal(o);}
 function field(label,control){const row=el('label','ps-field');row.append(el('span','',label),control);return row;}
 function button(text,fn){const b=el('button','ps-btn',text);b.type='button';b.onclick=fn;return b;}
@@ -471,7 +548,7 @@ function rulesDialog(initial,onSave,title='正文标签生效名单'){
  b.append(el('div','ps-muted','支持每行一个标签、逗号分隔，或直接输入 <content> 形式。只识别标签名，不是正则表达式。'),button('清空名单',()=>{controls.white.value='';controls.black.value='';}),button('保存名单',()=>{onSave({white:parseTags(controls.white.value),black:parseTags(controls.black.value)});o.remove();refreshGrid();}),button('取消',()=>o.remove()));o.append(b);mountModal(o);
 }
 function editDialog(item){const o=el('div','ps-overlay ps-edit');const b=el('div','ps-dialog');let name=item.name,tags=item.tags||'',scope=item.scope,enabled=item.enabled!==false;const options=[['public','公共图库']];if(currentScope())options.push([currentScope(),'当前角色 / 群聊']);if(!options.some(x=>x[0]===scope))options.push([scope,'原角色']);b.append(el('h3','','编辑表情'),field('名称',input(name,v=>name=v)),field('标签',input(tags,v=>tags=v)),field('图库',select(options,scope,v=>scope=v)),field('允许 AI 使用',checkbox(enabled,v=>enabled=v)),button('保存',()=>{edit(item,{name:clean(name,100)||item.name,tags:clean(tags),scope,enabled});o.remove();refreshGrid();}),button('取消',()=>o.remove()));o.append(b);mountModal(o);}
-function openPanel(pick=false){syncRoleGalleries();if(pick)return openPicker();closePanel();pickerMode=pick;selectedTab='all';panel=el('div','ps-overlay');const box=el('div','ps-panel');const head=el('div','ps-head');head.append(el('div','ps-title',pick?'选择表情':'猫猫表情铺'),button('×',closePanel));const subtitle=el('div','ps-muted','PurrSticker · V0.5.33');const search=el('input','ps-search');search.placeholder='搜索名称、情绪与标签';search.oninput=refreshGrid;const tabs=el('div','ps-tabs');for(const [id,t] of [['all','全部'],['public','公共'],['character','角色专属'],...(!pick?[['archived','已归档']]:[])]){const b=button(t,()=>{selectedTab=id;selection.clear();tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));refreshGrid();});if(id==='all')b.classList.add('active');tabs.append(b);}const controls=el('div','ps-tools');if(!pick){const importScope=()=>galleryImportTarget(selectedTab,currentScope());const fi=el('input');fi.type='file';fi.multiple=true;fi.accept='image/png,image/jpeg,image/gif,image/webp';fi.hidden=true;fi.onchange=()=>{const files=[...fi.files],scope=fi.dataset.target;fi.value='';if(scope)importFiles(files,scope);};const di=el('input');di.type='file';di.accept='.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document';di.multiple=true;di.hidden=true;di.onchange=()=>{const files=[...di.files],scope=di.dataset.target;di.value='';if(scope)importDocxFiles(files,scope);};const pi=el('input');pi.type='file';pi.accept='.json,application/json';pi.hidden=true;pi.onchange=()=>{const f=pi.files[0],scope=pi.dataset.target;pi.value='';if(scope)importPack(f,scope);};const importButton=(label,fn)=>{const b=button(label,()=>{const scope=importScope();if(!scope)return notify('请先打开角色卡或群聊','warning');fn(scope);});b.classList.add('ps-import-action');return b;};const pickFile=(input,scope)=>{input.dataset.target=scope;input.click();};controls.append(importButton('本地图片 / GIF',scope=>pickFile(fi,scope)),importButton('在线导入',onlineImport),importButton('导入 DOCX',scope=>pickFile(di,scope)),importButton('导入合集',scope=>pickFile(pi,scope)),button('导出合集',exportPack),button('识图所选',()=>{const a=all().filter(i=>selection.has(i.id));if(a.length)identifySelected(a);else notify('请先选择表情');}),button('归档 / 恢复',()=>{for(const i of all().filter(i=>selection.has(i.id)))edit(i,{archived:selectedTab!=='archived'});selection.clear();refreshGrid();}),fi,pi,di);}const count=el('div','ps-count ps-muted');const grid=el('div','ps-grid');const gallery=el('div','ps-gallery-page');gallery.append(search,tabs,controls);if(!pick){const batch=el('div','ps-tools ps-delete-toolbar');const selectAll=button('全选',()=>{for(const item of galleryItems(search.value.toLowerCase()))selection.add(item.id);refreshGrid();});selectAll.classList.add('ps-select-all');const cancelAll=button('取消全选',()=>{selection.clear();refreshGrid();});cancelAll.classList.add('ps-cancel-all');cancelAll.hidden=true;const remove=deleteButton('删除所选',()=>confirmDeleteStickers([...selection]));remove.classList.add('ps-delete-selected');remove.hidden=true;const transferRole=button('导入到角色图库',()=>transferSelectedGallery(false));transferRole.classList.add('ps-transfer-role');transferRole.hidden=true;const transferPublic=button('导入到公共图库',()=>transferSelectedGallery(true));transferPublic.classList.add('ps-transfer-public');transferPublic.hidden=true;batch.append(selectAll,cancelAll,transferRole,transferPublic,remove);gallery.append(batch);}gallery.append(count,grid);box.append(head,subtitle);if(!pick){const nav=el('div','ps-page-nav');let settings=buildSettingsPage();const g=button('表情图库',()=>show('gallery')),t=button('偏好设置',()=>show('settings'));function show(page){if(page==='settings'){const next=buildSettingsPage();settings.replaceWith(next);settings=next;}gallery.hidden=page!=='gallery';settings.hidden=page!=='settings';g.classList.toggle('active',page==='gallery');t.classList.toggle('active',page==='settings');g.setAttribute('aria-pressed',String(page==='gallery'));t.setAttribute('aria-pressed',String(page==='settings'));if(page==='settings')applyBubbleStyle(settings,state().bubble);}nav.append(g,t);box.append(nav,gallery,settings);show('gallery');}else box.append(gallery);panel.append(box);panel.onclick=e=>{if(e.target===panel)closePanel();};mountModal(panel);refreshGrid();}
+function openPanel(pick=false){syncRoleGalleries();if(pick)return openPicker();closePanel();pickerMode=pick;selectedTab='all';panel=el('div','ps-overlay');const box=el('div','ps-panel');const head=el('div','ps-head');head.append(el('div','ps-title',pick?'选择表情':'猫猫表情铺'),button('×',closePanel));const subtitle=el('div','ps-muted','PurrSticker · V0.5.34');const search=el('input','ps-search');search.placeholder='搜索名称、情绪与标签';search.oninput=refreshGrid;const tabs=el('div','ps-tabs');for(const [id,t] of [['all','全部'],['public','公共'],['character','角色专属'],...(!pick?[['archived','已归档']]:[])]){const b=button(t,()=>{selectedTab=id;selection.clear();tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));refreshGrid();});if(id==='all')b.classList.add('active');tabs.append(b);}const controls=el('div','ps-tools');if(!pick){const importScope=()=>galleryImportTarget(selectedTab,currentScope());const fi=el('input');fi.type='file';fi.multiple=true;fi.accept='image/png,image/jpeg,image/gif,image/webp';fi.hidden=true;fi.onchange=()=>{const files=[...fi.files],scope=fi.dataset.target;fi.value='';if(scope)importFiles(files,scope);};const di=el('input');di.type='file';di.accept='.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document';di.multiple=true;di.hidden=true;di.onchange=()=>{const files=[...di.files],scope=di.dataset.target;di.value='';if(scope)importDocxFiles(files,scope);};const pi=el('input');pi.type='file';pi.accept='.json,application/json';pi.hidden=true;pi.onchange=()=>{const f=pi.files[0],scope=pi.dataset.target;pi.value='';if(scope)importPack(f,scope);};const importButton=(label,fn)=>{const b=button(label,()=>{const scope=importScope();if(!scope)return notify('请先打开角色卡或群聊','warning');fn(scope);});b.classList.add('ps-import-action');return b;};const pickFile=(input,scope)=>{input.dataset.target=scope;input.click();};controls.append(importButton('本地图片 / GIF',scope=>pickFile(fi,scope)),importButton('在线导入',onlineImport),importButton('导入 DOCX',scope=>pickFile(di,scope)),importButton('导入合集',scope=>pickFile(pi,scope)),button('导出合集',exportPack),button('识图所选',()=>{const a=all().filter(i=>selection.has(i.id));if(a.length)identifySelected(a);else notify('请先选择表情');}),button('归档 / 恢复',()=>{for(const i of all().filter(i=>selection.has(i.id)))edit(i,{archived:selectedTab!=='archived'});selection.clear();refreshGrid();}),fi,pi,di);}const count=el('div','ps-count ps-muted');const grid=el('div','ps-grid');const gallery=el('div','ps-gallery-page');gallery.append(search,tabs,controls);if(!pick){const batch=el('div','ps-tools ps-delete-toolbar');const selectAll=button('全选',()=>{for(const item of galleryItems(search.value.toLowerCase()))selection.add(item.id);refreshGrid();});selectAll.classList.add('ps-select-all');const cancelAll=button('取消全选',()=>{selection.clear();refreshGrid();});cancelAll.classList.add('ps-cancel-all');cancelAll.hidden=true;const remove=deleteButton('删除所选',()=>confirmDeleteStickers([...selection]));remove.classList.add('ps-delete-selected');remove.hidden=true;const transferRole=button('导入到角色图库',()=>transferSelectedGallery(false));transferRole.classList.add('ps-transfer-role');transferRole.hidden=true;const transferPublic=button('导入到公共图库',()=>transferSelectedGallery(true));transferPublic.classList.add('ps-transfer-public');transferPublic.hidden=true;batch.append(selectAll,cancelAll,transferRole,transferPublic,remove);gallery.append(batch);}gallery.append(count,grid);box.append(head,subtitle);if(!pick){const nav=el('div','ps-page-nav');let settings=buildSettingsPage();const g=button('表情图库',()=>show('gallery')),t=button('偏好设置',()=>show('settings'));function show(page){if(page==='settings'){const next=buildSettingsPage();settings.replaceWith(next);settings=next;}gallery.hidden=page!=='gallery';settings.hidden=page!=='settings';g.classList.toggle('active',page==='gallery');t.classList.toggle('active',page==='settings');g.setAttribute('aria-pressed',String(page==='gallery'));t.setAttribute('aria-pressed',String(page==='settings'));if(page==='settings')applyBubbleStyle(settings,state().bubble);}nav.append(g,t);box.append(nav,gallery,settings);show('gallery');}else box.append(gallery);panel.append(box);panel.onclick=e=>{if(e.target===panel)closePanel();};mountModal(panel);refreshGrid();}
 function buildRegionEditor(){
  const root=el('div','ps-region-editor'),scope=currentScope();
  let view=scope?'role':'global',target='white';
@@ -600,7 +677,7 @@ function buildSettingsPage(){
  ['左气泡颜色','右气泡颜色','左文字颜色','右文字颜色'].forEach((label,i)=>custom.append(field(label,input(opts.custom[i],v=>{const colors=[...bubbleOptions(state().bubble).custom];colors[i]=v;change({custom:colors});},'color'))));beauty.append(custom);
  for(const [key,label,min,max] of [['opacity','气泡透明度（%）',0,100],['radius','圆角（px）',4,32],['spacing','气泡间距（px）',0,24]]){const slider=el('input');slider.type='range';slider.min=min;slider.max=max;slider.value=opts[key];const value=el('span','ps-range-value',String(opts[key]));slider.oninput=()=>{value.textContent=slider.value;change({[key]:Number(slider.value)});};const controls=el('span','ps-range-controls');controls.append(slider,value);beauty.append(field(label,controls));}beauty.append(preview);refreshPreview();
  const rules=section('正文标签生效范围');rules.append(buildRegionEditor());
- const about=section('关于与诊断');about.append(button('安装 / 恢复 QR 表情按钮',()=>installQR(true)),button('复制诊断信息',async()=>{const c=ctx();const info=JSON.stringify({version:'0.5.33',bubbleEnabled:!!s.bubbleEnabled,bubble:bubbleOptions(s.bubble),builtin:builtin.length,custom:s.items.length,stickerSize:stickerSize(s.size),stickerRadius:stickerRadius(s.stickerRadius),remote:s.items.filter(i=>i.url).length,eligible:all().filter(eligible).length,mode:s.mode,enabled:s.enabled,tagRules:regionRule(),tagRuleSource:hasScopedRule(s,currentScope())?'character':'global',globalTagRules:normalizeRule(s.tagRules),tagShortcuts:resolveShortcuts(s,currentScope()),chat:!!$('#chat'),prompt:!!c.extensionPrompts?.[KEY]?.value},null,2);try{await navigator.clipboard.writeText(info);notify('已复制');}catch{prompt('复制诊断信息',info);}}),el('div','ps-muted','PurrSticker · V0.5.33 · 设置自动保存'));return page;
+ const about=section('关于与诊断');about.append(button('安装 / 恢复 QR 表情按钮',()=>installQR(true)),button('复制诊断信息',async()=>{const c=ctx();const info=JSON.stringify({version:'0.5.34',bubbleEnabled:!!s.bubbleEnabled,bubble:bubbleOptions(s.bubble),builtin:builtin.length,custom:s.items.length,stickerSize:stickerSize(s.size),stickerRadius:stickerRadius(s.stickerRadius),remote:s.items.filter(i=>i.url).length,eligible:all().filter(eligible).length,mode:s.mode,enabled:s.enabled,tagRules:regionRule(),tagRuleSource:hasScopedRule(s,currentScope())?'character':'global',globalTagRules:normalizeRule(s.tagRules),tagShortcuts:resolveShortcuts(s,currentScope()),chat:!!$('#chat'),prompt:!!c.extensionPrompts?.[KEY]?.value},null,2);try{await navigator.clipboard.writeText(info);notify('已复制');}catch{prompt('复制诊断信息',info);}}),el('div','ps-muted','PurrSticker · V0.5.34 · 设置自动保存'));return page;
 }
 function installSettings(){const parent=$('#extensions_settings2')||$('#extensions_settings');if(!parent||$('#ps-settings'))return;const wrap=el('div','inline-drawer');wrap.id='ps-settings';const header=el('div','inline-drawer-toggle inline-drawer-header');header.append(el('b','','PurrSticker · 猫猫表情铺'),el('div','inline-drawer-icon fa-solid fa-circle-chevron-down down'));const content=el('div','inline-drawer-content');const b=el('button','menu_button purr-native-open','打开猫猫表情铺');b.type='button';b.onclick=()=>openPanel();content.append(b);wrap.append(header,content);parent.append(wrap);}
 function installMenu(){const parent=$('#extensionsMenu');if(!parent||$('#ps-menu-entry'))return;const b=el('div','list-group-item flex-container flexGap5 interactable');b.id='ps-menu-entry';b.tabIndex=0;b.setAttribute('role','button');const icon=el('i','fa-solid fa-face-smile');b.append(icon,el('span','','猫猫表情铺'));const open=()=>openPanel();b.onclick=open;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};parent.append(b);}
@@ -640,5 +717,5 @@ async function installQR(force=false){
  })();
  try{return await qrSetupTask;}finally{qrSetupTask=null;}
 }
-async function init(){const c=ctx();const prev=c.extensionSettings[KEY]||{};c.extensionSettings[KEY]={...DEFAULT,...prev};syncRoleGalleries();if(!prev.regionRuleVersion){c.extensionSettings[KEY].tagRules=normalizeRule(prev.tagRules);c.extensionSettings[KEY].regionRuleVersion=1;c.saveSettingsDebounced();}if(!prev.docxVersion){c.extensionSettings[KEY].useBuiltin=false;c.extensionSettings[KEY].docxVersion=1;c.saveSettingsDebounced();}try{const r=await fetch(new URL('builtin.json',ROOT));if(!r.ok)throw Error(r.status);builtin=await r.json();}catch(e){notify('内置表情目录加载失败','error');console.warn(e);}installSettings();installMenu();installQR();watch();updatePrompt();const events=c.eventTypes||c.event_types||{};const on=(name,fn)=>{if(events[name])c.eventSource.on(events[name],fn);};on('GENERATION_STARTED',type=>updatePrompt(type));on('GENERATION_AFTER_COMMANDS',type=>updatePrompt(type));on('CHAT_CHANGED',()=>{syncRoleGalleries();closePanel();watch();updatePrompt();installMenu();installQR();});for(const e of ['CHARACTER_MESSAGE_RENDERED','USER_MESSAGE_RENDERED','MESSAGE_UPDATED','MESSAGE_SWIPED','MESSAGE_RECEIVED','GENERATION_ENDED','GENERATION_STOPPED'])on(e,()=>{schedule();});on('APP_READY',()=>{syncRoleGalleries();installSettings();installMenu();installQR();watch();});}
+async function init(){const c=ctx();const prev=c.extensionSettings[KEY]||{};c.extensionSettings[KEY]={...DEFAULT,...prev};syncRoleGalleries();if(!prev.regionRuleVersion){c.extensionSettings[KEY].tagRules=normalizeRule(prev.tagRules);c.extensionSettings[KEY].regionRuleVersion=1;c.saveSettingsDebounced();}if(!prev.docxVersion){c.extensionSettings[KEY].useBuiltin=false;c.extensionSettings[KEY].docxVersion=1;c.saveSettingsDebounced();}try{const r=await fetch(new URL('builtin.json',ROOT));if(!r.ok)throw Error(r.status);builtin=await r.json();}catch(e){notify('内置表情目录加载失败','error');console.warn(e);}installSettings();installMenu();installQR();watch();updatePrompt();const events=c.eventTypes||c.event_types||{};const on=(name,fn)=>{if(events[name])c.eventSource.on(events[name],fn);};on('GENERATION_STARTED',type=>updatePrompt(type));on('GENERATION_AFTER_COMMANDS',type=>updatePrompt(type));on('CHAT_CHANGED',()=>{syncRoleGalleries();closePanel();watch();updatePrompt();installMenu();installQR();});for(const e of ['CHARACTER_MESSAGE_RENDERED','USER_MESSAGE_RENDERED','MESSAGE_UPDATED','MESSAGE_SWIPED','MESSAGE_RECEIVED'])on(e,id=>scheduleMessage(id));for(const e of ['GENERATION_ENDED','GENERATION_STOPPED'])on(e,()=>scheduleMessage());on('APP_READY',()=>{syncRoleGalleries();installSettings();installMenu();installQR();watch();});}
 if(globalThis.jQuery)globalThis.jQuery(()=>init().catch(console.error));else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>init().catch(console.error),{once:true});else init().catch(console.error);
